@@ -8,7 +8,7 @@ import { ExpeditionService } from '../../../../helpers/services/expedition.servi
 import { ProjectAccessService } from '../../../../helpers/services/project-access.service';
 import { accessFor, expedition, member, memberProject, owner, ProjectAccessStub } from '../../../../helpers/testing/project-access.fixture';
 
-describe('ExpeditionsSettingComponent permissions', () => {
+describe('ExpeditionsSettingComponent', () => {
   let fixture: ComponentFixture<ExpeditionsSettingComponent>;
   let component: ExpeditionsSettingComponent;
   let access: ProjectAccessStub;
@@ -60,6 +60,64 @@ describe('ExpeditionsSettingComponent permissions', () => {
     expect(expeditions.updateExpedition).toHaveBeenCalled();
     expect(expeditions.updateExpedition.calls.mostRecent().args[1].metadata.Description).toBe('Updated description');
     expect(toastr.success).toHaveBeenCalled();
+  });
+
+  describe('saving optional LIST metadata', () => {
+    const project = {
+      ...memberProject,
+      config: {
+        expeditionMetadataProperties: [
+          ...memberProject.config.expeditionMetadataProperties,
+          { name: 'Auditor', type: 'LIST', required: false, values: ['Auditor A', 'Auditor B'] },
+          { name: 'Reviewed', type: 'BOOLEAN', required: false }
+        ]
+      }
+    };
+    const otherMetadata = { ...expedition.metadata, Reviewed: false, LegacyNote: 'Preserve this note' };
+
+    function loadExpedition(metadata: Record<string, string | boolean>): void {
+      expeditions.getAccessibleExpeditions.and.returnValue(of([{ ...expedition, metadata }]));
+      access.set(accessFor(owner, project));
+    }
+
+    beforeEach(() => {
+      expeditions.updateExpedition.and.callFake((_projectId, value) => of(value));
+    });
+
+    it('omits an untouched blank Auditor when changing visibility', () => {
+      loadExpedition(otherMetadata);
+      expect(component.form['Auditor'].value).toBe('');
+      component.form['visibility'].setValue('anyone');
+
+      component.updateExpedition();
+
+      const [, payload] = expeditions.updateExpedition.calls.mostRecent().args;
+      expect(payload.visibility).toBe('anyone');
+      expect(payload.metadata).toEqual(otherMetadata);
+    });
+
+    for (const emptyValue of ['', null, undefined]) {
+      it(`omits a previously selected Auditor when cleared to ${JSON.stringify(emptyValue)}`, () => {
+        loadExpedition({ ...otherMetadata, Auditor: 'Auditor A' });
+        expect(component.form['Auditor'].value).toBe('Auditor A');
+        component.form['Auditor'].setValue(emptyValue);
+
+        component.updateExpedition();
+
+        const [, payload] = expeditions.updateExpedition.calls.mostRecent().args;
+        expect(Object.keys(payload.metadata)).not.toContain('Auditor');
+      });
+    }
+
+    it('includes a valid Auditor selection', () => {
+      loadExpedition(otherMetadata);
+      component.form['Auditor'].setValue('Auditor B');
+
+      component.updateExpedition();
+
+      const [, payload] = expeditions.updateExpedition.calls.mostRecent().args;
+      expect(payload.metadata).toEqual({ ...otherMetadata, Auditor: 'Auditor B' });
+    });
   });
 
   it('allows the project owner to edit expeditions owned by someone else', () => {

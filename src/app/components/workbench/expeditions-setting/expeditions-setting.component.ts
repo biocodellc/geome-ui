@@ -122,7 +122,15 @@ export class ExpeditionsSettingComponent implements OnDestroy {
     this.saveError = '';
     const data = { ...this.expeditionForm.getRawValue() };
     const metadata = { ...this.currentExpedition.metadata };
-    this.metaDataList.forEach(item => { metadata[item.name] = data[item.name]; delete data[item.name]; });
+    for (const { name, type, required } of this.metaDataList) {
+      const value = data[name];
+      if (type === 'LIST' && !required && (value === '' || value === null || value === undefined)) {
+        delete metadata[name];
+      } else {
+        metadata[name] = value;
+      }
+      delete data[name];
+    }
     const updatedData = { ...this.currentExpedition, ...data, metadata };
     this.expeditionService.updateExpedition(this.currentProject.projectId, updatedData).pipe(
       take(1), takeUntil(this.destroy$), finalize(() => this.isSaving = false)
