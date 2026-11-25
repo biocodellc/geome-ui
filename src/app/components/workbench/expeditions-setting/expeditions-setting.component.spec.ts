@@ -161,6 +161,27 @@ describe('ExpeditionsSettingComponent', () => {
     expect(fixture.nativeElement.querySelector('#Description').value).toBe('Draft that must be preserved');
   });
 
+  for (const code of ['ExpeditionCode__INVALID_METADATA', 'INVALID_METADATA']) {
+    it(`shows metadata guidance and keeps the draft on a 400 ${code}`, () => {
+      access.set(accessFor(owner));
+      component.form['visibility'].setValue('anyone');
+      expeditions.updateExpedition.and.returnValue(throwError(() => ({
+        status: 400,
+        error: { usrMessage: code, httpStatusCode: 400 }
+      })));
+
+      component.updateExpedition();
+      fixture.detectChanges();
+
+      const alert = (fixture.nativeElement as HTMLElement).querySelector('[role=alert]');
+      expect(alert?.textContent).toContain('Unable to save the expedition. One or more expedition metadata values are invalid');
+      expect(alert?.textContent).toContain('If you can’t see the metadata fields, contact the project owner.');
+      expect(component.form['visibility'].value).toBe('anyone');
+      expect(component.canEditExpeditionSettings).toBeTrue();
+      expect(toastr.success).not.toHaveBeenCalled();
+    });
+  }
+
   it('shows load and missing-expedition errors instead of a blank page', () => {
     expeditions.getAccessibleExpeditions.and.returnValue(throwError(() => ({ status: 403 })));
     access.set(accessFor());

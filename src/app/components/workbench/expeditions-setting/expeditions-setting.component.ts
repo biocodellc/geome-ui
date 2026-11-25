@@ -169,10 +169,16 @@ export class ExpeditionsSettingComponent implements OnDestroy {
   }
 
   private handleWriteError(error: any, operation: string): void {
+    const code = error.error?.usrMessage;
     if (error.status === 403) {
       this.writeDenied = true;
       this.refreshSettingsPermission();
       this.saveError = `The server denied permission to ${operation} this expedition. Please contact ${this.expeditionOwnerName} or the project owner to save settings changes. Your draft is retained on this page.`;
+    } else if (operation === 'save' && error.status === 400 &&
+      (code === 'ExpeditionCode__INVALID_METADATA' || code === 'INVALID_METADATA')) {
+      this.saveError = 'Unable to save the expedition. One or more expedition metadata values are invalid for this project. ' +
+        'Review the metadata fields and choose from the available options. If you can’t see the metadata fields, contact the project owner. ' +
+        'Your draft is retained on this page.';
     } else {
       this.saveError = `Unable to ${operation} the expedition. Your draft is retained on this page. Please retry.`;
     }
