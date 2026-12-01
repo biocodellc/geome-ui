@@ -140,17 +140,22 @@
                             @if(localContextsDisplayItems.length){
                                 <div class="local-contexts-grid mt-3">
                                     @for(item of localContextsDisplayItems; track item.trackId){
+                                        @let showLabelDetails = recordData.entity !== 'Sample' || item.kind !== 'label';
                                         <a class="local-context-card text-reset text-decoration-none" [href]="item.externalUrl" target="_blank" rel="noopener noreferrer">
                                             @if(item.imageUrl){
                                                 <img class="local-context-card__image" [src]="item.imageUrl" [alt]="item.title">
                                             }
                                             <div class="local-context-card__content">
-                                                <p class="local-context-card__eyebrow">{{ item.kind === 'notice' ? 'Notice' : 'Label' }}</p>
-                                                <h6 class="local-context-card__title">{{ item.title }}</h6>
-                                                @if(item.communityName){
-                                                    <p class="local-context-card__community">{{ item.communityName }}</p>
+                                                @if(showLabelDetails){
+                                                    <p class="local-context-card__eyebrow">{{ item.kind === 'notice' ? 'Notice' : 'Label' }}</p>
                                                 }
-                                                <p class="local-context-card__text">{{ item.text }}</p>
+                                                <h6 class="local-context-card__title">{{ item.title }}</h6>
+                                                @if(showLabelDetails){
+                                                    @if(item.communityName){
+                                                        <p class="local-context-card__community">{{ item.communityName }}</p>
+                                                    }
+                                                    <p class="local-context-card__text">{{ item.text }}</p>
+                                                }
                                             </div>
                                         </a>
                                     }
